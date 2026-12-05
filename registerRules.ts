@@ -120,7 +120,13 @@ export const register = (game: Game): void => {
       game.rules,
       game.cityBuilds
     ),
-    ...unitDefeated(game.cities, game.cityGrowth),
+    ...unitDefeated(
+      game.cities,
+      game.cityGrowth,
+      game.cityImprovements,
+      game.difficulty,
+      game.clients
+    ),
     ...unitMoved(game.rules, game.workedTiles),
     ...unitUnsupported(),
     ...tileImprovementBuilt(game.cities, game.rules, game.tileImprovements)
