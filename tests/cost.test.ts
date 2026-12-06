@@ -276,19 +276,22 @@ describe('city:cost', (): void => {
 
   (
     [
+      // Each city has 8 trade, 21, 21 and 30 squares from the capital, or 32 with none: 8 × distance × 3 / (`civ_gov` ×
+      //  20 + 80), rounded down and never more than the trade, as v474.05 (civ-clone/web-renderer#1617). Communism's
+      //  distance is 10 everywhere.
       [Anarchy, 0, 6, 6, 8, true],
       [Communism, 1, 1, 1, 1, true],
       [Democracy, 0, 0, 0, 0, true],
-      [Despotism, 0, 4, 4, 6, true],
-      [Monarchy, 0, 3, 3, 4, true],
-      [Republic, 0, 2, 2, 3, true],
+      [Despotism, 0, 5, 5, 7, true],
+      [Monarchy, 0, 4, 4, 6, true],
+      [Republic, 0, 3, 3, 4, true],
 
       [Anarchy, 8, 8, 8, 8, false],
       [Communism, 1, 1, 1, 1, false],
       [Democracy, 0, 0, 0, 0, false],
-      [Despotism, 6, 6, 6, 6, false],
-      [Monarchy, 4, 4, 4, 4, false],
-      [Republic, 3, 3, 3, 3, false],
+      [Despotism, 7, 7, 7, 7, false],
+      [Monarchy, 6, 6, 6, 6, false],
+      [Republic, 4, 4, 4, 4, false],
     ] as [typeof Government, number, number, number, number, boolean][]
   ).forEach(
     ([
@@ -361,8 +364,8 @@ describe('city:cost', (): void => {
   (
     [
       // A destroyed Palace in a captured city is no one's capital, even when it's the first Palace registered.
-      [false, 6, 6, 6, 6],
-      [true, 0, 4, 4, 6],
+      [false, 7, 7, 7, 7],
+      [true, 0, 5, 5, 7],
     ] as [boolean, number, number, number, number][]
   ).forEach(
     ([

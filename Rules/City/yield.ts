@@ -26,7 +26,7 @@ import Effect from '@civ-clone/core-rule/Effect';
 import Government from '@civ-clone/core-government/Government';
 import Description from '@civ-clone/core-rule/Description';
 import { High } from '@civ-clone/core-rule/Priorities';
-import { Palace } from '@civ-clone/library-city/CityImprovements';
+import { Courthouse, Palace } from '@civ-clone/library-city/CityImprovements';
 import Priority from '@civ-clone/core-rule/Priority';
 import Yield from '@civ-clone/core-yield/Yield';
 import {
@@ -62,7 +62,9 @@ export const getRules: (
     'civ1-city:city/yield/corruption',
     new High(),
     new Effect((city: City, yields: Yield[]) => {
-      // Corruption Formula: p223-224, Wilson, J.L & Emrich A. (1992). Sid Meier's Civilization, or Rome on 640K a Day. Rocklin, CA: Prima Publishing
+      // v474.05's corruption (`CITYMGT.C` ~841-860, civ-clone/web-renderer#1617): trade × distance × 3 /
+      //  (`civ_gov` × 20 + 80), rounded down, Democracy none, Communism's distance 10. The book's (Rome on 640K a Day,
+      //  p223-224) divides by 10 × a modifier, which is the same only under Anarchy.
       const playerGovernment = playerGovernmentRegistry.getByPlayer(
           city.player()
         ),
@@ -83,31 +85,40 @@ export const getRules: (
           : capital
           ? civ1Distance(capital.tile(), city.tile())
           : 32,
-        // These values could be provided by `Rule`s to allow other government types to be created
-        [governmentModifier] = (
+        // These values could be provided by `Rule`s to allow other government types to be created: `civ_gov` × 20 + 80.
+        [divisor] = (
           [
-            [Anarchy, 8],
-            [Communism, 20],
+            [Anarchy, 80],
+            [Communism, 140],
             [Democracy, 0],
-            [Despotism, 12],
-            [Monarchy, 16],
-            [Republic, 24],
+            [Despotism, 100],
+            [Monarchy, 120],
+            [Republic, 160],
           ] as [typeof Government, number][]
         )
           .filter(([GovernmentType]) => playerGovernment.is(GovernmentType))
-          .map(([, modifier]) => modifier);
-
-      return new Corruption(
-        governmentModifier
-          ? // Assuming `floor` here, although it might be `round`ed... Need to check in Civ.
-            Math.min(
-              Math.floor(
-                (currentTrade * distanceFromCapital * 3) /
-                  (10 * governmentModifier)
-              ),
+          .map(([, value]) => value),
+        corruption = divisor
+          ? Math.min(
+              Math.floor((currentTrade * distanceFromCapital * 3) / divisor),
               currentTrade
             )
-          : 0,
+          : 0;
+
+      return new Corruption(
+        // The trade a partner's route reads (`computingBaseTrade`, v474.05's `townbuf.trade`) is worked out with the
+        //  corruption halved in the capital too, unless a Courthouse halves it already (`CITYMGT.C` ~842). Only a
+        //  Communist capital has any.
+        computingBaseTrade() &&
+        city === capital &&
+        !cityImprovementRegistry
+          .getByCity(city)
+          .some(
+            (improvement) =>
+              improvement instanceof Courthouse && !improvement.destroyed()
+          )
+          ? Math.floor(corruption / 2)
+          : corruption,
         distanceFromCapital.toFixed(2)
       );
     }),
