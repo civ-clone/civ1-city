@@ -11,6 +11,7 @@ import cityFoodExhausted from './Rules/City/food-exhausted';
 import cityFoodStorage from './Rules/City/food-storage';
 import cityGrow from './Rules/City/grow';
 import cityGrowthCost from './Rules/City/growth-cost';
+import cityPlunder from './Rules/City/plunder';
 import cityProcessYield from './Rules/City/process-yield';
 import cityRenamed from './Rules/City/renamed';
 import cityShrink from './Rules/City/shrink';
@@ -33,6 +34,12 @@ export const register = (game: Game): void => {
 
   game.rules.register(
     ...cityBuildOverflow(game.clients),
+    ...cityPlunder({
+      cityGrowthRegistry: game.cityGrowth,
+      cityRegistry: game.cities,
+      engine: game.engine,
+      playerTreasuryRegistry: game.playerTreasuries,
+    }),
     ...cityBuildingCancelled(game.rules, game.engine),
     ...cityBuildingComplete(game.engine, game.rules),
     ...cityBuildingHeld(game.engine),
