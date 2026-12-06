@@ -21,6 +21,7 @@ import {
 import {
   Fortress,
   Irrigation,
+  Mine,
   Road,
 } from '@civ-clone/civ1-world/TileImprovements';
 import {
@@ -86,19 +87,21 @@ export const getRules: (
   specialistRegistry: SpecialistRegistry = specialistRegistryInstance,
   availableSpecialistRegistry: AvailableSpecialistRegistry = availableSpecialistRegistryInstance
 ): Created[] => [
-  // A Fortress on the square goes when a city is founded there (v474.05 `CITY.C`, `unflag(36)`;
-  //  civ-clone/web-renderer#388), taken away through the `Removed` rules so the square is redrawn.
+  // A Fortress or a Mine on the square goes when a city is founded there (v474.05 `CITY.C`, `unflag(36)`: 32 is the
+  //  Fortress, 4 the Mine; civ-clone/web-renderer#388, #1350), taken away through the `Removed` rules so the square is
+  //  redrawn.
   new Created(
-    'civ1-city:city/created/remove-fortress',
+    'civ1-city:city/created/remove-fortress-and-mine',
     new Effect((city: City): void =>
       tileImprovementRegistry
         .getByTile(city.tile())
         .filter(
           (tileImprovement: TileImprovement): boolean =>
-            tileImprovement instanceof Fortress
+            tileImprovement instanceof Fortress ||
+            tileImprovement instanceof Mine
         )
-        .forEach((fortress: TileImprovement): void => {
-          ruleRegistry.process(Removed, city.tile(), fortress);
+        .forEach((tileImprovement: TileImprovement): void => {
+          ruleRegistry.process(Removed, city.tile(), tileImprovement);
         })
     )
   ),

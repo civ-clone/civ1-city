@@ -15,7 +15,11 @@ import {
   generateGenerator,
   generateWorld,
 } from '@civ-clone/core-world/tests/lib/buildWorld';
-import { Fortress, Irrigation } from '@civ-clone/civ1-world/TileImprovements';
+import {
+  Fortress,
+  Irrigation,
+  Mine,
+} from '@civ-clone/civ1-world/TileImprovements';
 import Engine from '@civ-clone/core-engine/Engine';
 import removed from '@civ-clone/civ1-world/Rules/TileImprovement/removed';
 import AdvanceRegistry from '@civ-clone/core-science/AdvanceRegistry';
@@ -211,5 +215,63 @@ describe('city:created', (): void => {
         .sort()
     ).to.deep.equal(['Irrigation', 'Road']);
     expect(heard).to.deep.equal([fortress]);
+  });
+
+  (
+    [
+      [Hills, ['Irrigation', 'Road']],
+      [Desert, ['Irrigation', 'Road']],
+      [Mountains, ['Road']],
+    ] as [typeof Terrain, string[]][]
+  ).forEach(([TerrainType, expected]): void => {
+    it(`should take away a Mine on ${
+      TerrainType.name
+    }, telling the renderer, and give the square ${expected.join(
+      ' and '
+    )} (civ-clone/web-renderer#1350)`, async (): Promise<void> => {
+      const {
+          cityGrowthRegistry,
+          engine,
+          player,
+          playerWorldRegistry,
+          ruleRegistry,
+          tileImprovementRegistry,
+          workedTileRegistry,
+        } = setUp(),
+        world = await generateWorld(
+          generateGenerator(5, 5, TerrainType),
+          ruleRegistry
+        ),
+        mine = new Mine(world.get(2, 2)),
+        heard: TileImprovement[] = [];
+
+      tileImprovementRegistry.register(mine);
+      engine.on('tile-improvement:removed', (tile, improvement) =>
+        heard.push(improvement)
+      );
+
+      const city = await setUpCity({
+        ruleRegistry,
+        tileImprovementRegistry,
+        player,
+        world,
+        improveTerrain: false,
+        playerWorldRegistry,
+        cityGrowthRegistry,
+        workedTileRegistry,
+      });
+
+      expect(city.tile()).equal(mine.tile());
+      expect(
+        tileImprovementRegistry
+          .getByTile(city.tile())
+          .map(
+            (improvement: TileImprovement): string =>
+              improvement.constructor.name
+          )
+          .sort()
+      ).to.deep.equal(expected);
+      expect(heard).to.deep.equal([mine]);
+    });
   });
 });

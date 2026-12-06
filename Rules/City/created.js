@@ -24,13 +24,15 @@ const assignWorkers_1 = require("../../lib/assignWorkers");
 const AvailableSpecialistRegistry_1 = require("@civ-clone/core-city/AvailableSpecialistRegistry");
 const SpecialistRegistry_1 = require("@civ-clone/core-city/SpecialistRegistry");
 const getRules = (tileImprovementRegistry = TileImprovementRegistry_1.instance, cityBuildRegistry = CityBuildRegistry_1.instance, cityGrowthRegistry = CityGrowthRegistry_1.instance, cityRegistry = CityRegistry_1.instance, playerWorldRegistry = PlayerWorldRegistry_1.instance, ruleRegistry = RuleRegistry_1.instance, availableBuildItemsRegistry = AvailableCityBuildItemsRegistry_1.instance, engine = Engine_1.instance, workedTileRegistry = WorkedTileRegistry_1.instance, specialistRegistry = SpecialistRegistry_1.instance, availableSpecialistRegistry = AvailableSpecialistRegistry_1.instance) => [
-    // A Fortress on the square goes when a city is founded there (v474.05 `CITY.C`, `unflag(36)`;
-    //  civ-clone/web-renderer#388), taken away through the `Removed` rules so the square is redrawn.
-    new Created_1.default('civ1-city:city/created/remove-fortress', new Effect_1.default((city) => tileImprovementRegistry
+    // A Fortress or a Mine on the square goes when a city is founded there (v474.05 `CITY.C`, `unflag(36)`: 32 is the
+    //  Fortress, 4 the Mine; civ-clone/web-renderer#388, #1350), taken away through the `Removed` rules so the square is
+    //  redrawn.
+    new Created_1.default('civ1-city:city/created/remove-fortress-and-mine', new Effect_1.default((city) => tileImprovementRegistry
         .getByTile(city.tile())
-        .filter((tileImprovement) => tileImprovement instanceof TileImprovements_1.Fortress)
-        .forEach((fortress) => {
-        ruleRegistry.process(Removed_1.default, city.tile(), fortress);
+        .filter((tileImprovement) => tileImprovement instanceof TileImprovements_1.Fortress ||
+        tileImprovement instanceof TileImprovements_1.Mine)
+        .forEach((tileImprovement) => {
+        ruleRegistry.process(Removed_1.default, city.tile(), tileImprovement);
     }))),
     ...[
         // A new city's square is irrigated only where its terrain can be irrigated, as the rule set's `Available` rules
