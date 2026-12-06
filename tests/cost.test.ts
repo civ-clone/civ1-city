@@ -361,6 +361,33 @@ describe('city:cost', (): void => {
       })
   );
 
+  // v474.05 measures no further than 32 squares (`palace_remote`, civ-clone/web-renderer#1617).
+  it('should count a city more than 32 squares from the capital as 32 away', async (): Promise<void> => {
+    const world = await generateWorld(
+        generateGenerator(100, 100, Grassland),
+        ruleRegistry
+      ),
+      capital = await setUpCity({
+        playerWorldRegistry,
+        ruleRegistry,
+        tile: world.get(2, 2),
+        world,
+      }),
+      farCity = await setUpCity({
+        player: capital.player(),
+        playerWorldRegistry,
+        ruleRegistry,
+        tile: world.get(2, 42),
+        world,
+      });
+
+    cityImprovementRegistry.register(new Palace(capital, ruleRegistry));
+    playerGovernmentRegistry.getByPlayer(capital.player()).set(new Monarchy());
+
+    // 8 × 32 × 3 ÷ 120, where 40 squares would give 8.
+    expect(reduceYield(farCity.yields(), Corruption)).equal(-6);
+  });
+
   (
     [
       // A destroyed Palace in a captured city is no one's capital, even when it's the first Palace registered.

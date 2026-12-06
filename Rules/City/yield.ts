@@ -83,7 +83,8 @@ export const getRules: (
           : playerGovernment.is(Democracy)
           ? 0
           : capital
-          ? civ1Distance(capital.tile(), city.tile())
+          ? // v474.05 measures no further than 32 (`palace_remote`, `CITYMGT.C` ~167 and ~183).
+            Math.min(civ1Distance(capital.tile(), city.tile()), 32)
           : 32,
         // These values could be provided by `Rule`s to allow other government types to be created: `civ_gov` × 20 + 80.
         [divisor] = (
@@ -98,6 +99,8 @@ export const getRules: (
         )
           .filter(([GovernmentType]) => playerGovernment.is(GovernmentType))
           .map(([, value]) => value),
+        // Never more than the city's trade: v474.05's Anarchy at 27 or more squares takes more than there is, leaving
+        //  the city with negative trade, which nothing here can hold.
         corruption = divisor
           ? Math.min(
               Math.floor((currentTrade * distanceFromCapital * 3) / divisor),
