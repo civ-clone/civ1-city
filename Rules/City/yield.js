@@ -21,7 +21,9 @@ const civ1Distance_1 = require("@civ-clone/civ1-world/lib/civ1Distance");
 const reduceYields_1 = require("@civ-clone/core-yield/lib/reduceYields");
 const getRules = (cityImprovementRegistry = CityImprovementRegistry_1.instance, playerGovernmentRegistry = PlayerGovernmentRegistry_1.instance, specialistRegistry = SpecialistRegistry_1.instance, tradeRouteRegistry = TradeRouteRegistry_1.instance) => [
     new Yield_1.default('civ1-city:city/yield/corruption', new Priorities_1.High(), new Effect_1.default((city, yields) => {
-        // Corruption Formula: p223-224, Wilson, J.L & Emrich A. (1992). Sid Meier's Civilization, or Rome on 640K a Day. Rocklin, CA: Prima Publishing
+        // v474.05's corruption (`CITYMGT.C` ~841-860, civ-clone/web-renderer#1617): trade × distance × 3 /
+        //  (`civ_gov` × 20 + 80), rounded down, Democracy none, Communism's distance 10. The book's (Rome on 640K a Day,
+        //  p223-224) divides by 10 × a modifier, which is the same only under Anarchy.
         const playerGovernment = playerGovernmentRegistry.getByPlayer(city.player()), [capital] = cityImprovementRegistry
             .filter((cityImprovement) => cityImprovement instanceof CityImprovements_1.Palace &&
             // A Palace is destroyed when its city is captured, but stays registered: it's no one's capital.
@@ -32,24 +34,36 @@ const getRules = (cityImprovementRegistry = CityImprovementRegistry_1.instance, 
             : playerGovernment.is(Governments_1.Democracy)
                 ? 0
                 : capital
-                    ? (0, civ1Distance_1.default)(capital.tile(), city.tile())
+                    ? // v474.05 measures no further than 32 (`palace_remote`, `CITYMGT.C` ~167 and ~183).
+                        Math.min((0, civ1Distance_1.default)(capital.tile(), city.tile()), 32)
                     : 32, 
-        // These values could be provided by `Rule`s to allow other government types to be created
-        [governmentModifier] = [
-            [Governments_1.Anarchy, 8],
-            [Governments_1.Communism, 20],
+        // These values could be provided by `Rule`s to allow other government types to be created: `civ_gov` × 20 + 80.
+        [divisor] = [
+            [Governments_1.Anarchy, 80],
+            [Governments_1.Communism, 140],
             [Governments_1.Democracy, 0],
-            [Governments_1.Despotism, 12],
-            [Governments_1.Monarchy, 16],
-            [Governments_1.Republic, 24],
+            [Governments_1.Despotism, 100],
+            [Governments_1.Monarchy, 120],
+            [Governments_1.Republic, 160],
         ]
             .filter(([GovernmentType]) => playerGovernment.is(GovernmentType))
-            .map(([, modifier]) => modifier);
-        return new Yields_1.Corruption(governmentModifier
-            ? // Assuming `floor` here, although it might be `round`ed... Need to check in Civ.
-                Math.min(Math.floor((currentTrade * distanceFromCapital * 3) /
-                    (10 * governmentModifier)), currentTrade)
-            : 0, distanceFromCapital.toFixed(2));
+            .map(([, value]) => value), 
+        // Never more than the city's trade: v474.05's Anarchy at 27 or more squares takes more than there is, leaving
+        //  the city with negative trade, which nothing here can hold.
+        corruption = divisor
+            ? Math.min(Math.floor((currentTrade * distanceFromCapital * 3) / divisor), currentTrade)
+            : 0;
+        return new Yields_1.Corruption(
+        // The trade a partner's route reads (`computingBaseTrade`, v474.05's `townbuf.trade`) is worked out with the
+        //  corruption halved in the capital too, unless a Courthouse halves it already (`CITYMGT.C` ~842). Only a
+        //  Communist capital has any.
+        (0, baseTrade_1.computingBaseTrade)() &&
+            city === capital &&
+            !cityImprovementRegistry
+                .getByCity(city)
+                .some((improvement) => improvement instanceof CityImprovements_1.Courthouse && !improvement.destroyed())
+            ? Math.floor(corruption / 2)
+            : corruption, distanceFromCapital.toFixed(2));
     }), 
     // What the Palace does, for the Civilopedia (civ-clone/web-renderer#1196): a city's corruption is measured by its
     //  distance from it.

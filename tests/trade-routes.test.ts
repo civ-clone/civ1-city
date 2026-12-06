@@ -1,5 +1,6 @@
 import { Communism, Democracy } from '@civ-clone/civ1-government/Governments';
 import { Corruption, Trade } from '../Yields';
+import { Courthouse, Palace } from '@civ-clone/library-city/CityImprovements';
 import {
   generateGenerator,
   generateWorld,
@@ -31,6 +32,7 @@ import setUpCity from './lib/setUpCity';
 
 describe('city:yield trade routes', (): void => {
   let ruleRegistry: RuleRegistry,
+    cityImprovementRegistry: CityImprovementRegistry,
     playerGovernmentRegistry: PlayerGovernmentRegistry,
     playerWorldRegistry: PlayerWorldRegistry,
     tradeRouteRegistry: TradeRouteRegistry,
@@ -82,6 +84,7 @@ describe('city:yield trade routes', (): void => {
     const availableGovernmentRegistry = new AvailableGovernmentRegistry();
 
     ruleRegistry = new RuleRegistry();
+    cityImprovementRegistry = new CityImprovementRegistry();
     playerGovernmentRegistry = new PlayerGovernmentRegistry();
     playerWorldRegistry = new PlayerWorldRegistry();
     tradeRouteRegistry = new TradeRouteRegistry();
@@ -100,7 +103,7 @@ describe('city:yield trade routes', (): void => {
         new Effect((city: City) => new Trade(trade.get(city) ?? 0, 'test'))
       ),
       ...cityYield(
-        new CityImprovementRegistry(),
+        cityImprovementRegistry,
         playerGovernmentRegistry,
         new SpecialistRegistry(),
         tradeRouteRegistry
@@ -143,18 +146,49 @@ describe('city:yield trade routes', (): void => {
   });
 
   it('should work corruption out on the total, routes included', async (): Promise<void> => {
-    // Communism's corruption is 10 × 3 / 20 of trade.
+    // Communism's corruption is 10 × 3 / 140 of trade (civ-clone/web-renderer#1617).
     const home = await addCity('home', 2, 20, Communism),
       foreign = await addCity('foreign', 10, 40, Communism);
 
-    expect(reduceYield(home.yields(), Corruption)).to.equal(-3);
+    expect(reduceYield(home.yields(), Corruption)).to.equal(-4);
 
     tradeRouteRegistry.register(new TradeRoute(home, foreign));
 
-    // The partner's base trade is 40 - 6 = 34: (34 + 20 + 4) / 8 = 7, so 27 trade and 4 corruption.
+    // The partner's base trade is 40 - 8 = 32: (32 + 20 + 4) / 8 = 7, so 27 trade and 5 corruption.
     expect(routeTrade(home)).to.deep.equal([['foreign', 7]]);
-    expect(reduceYield(home.yields(), Corruption)).to.equal(-4);
+    expect(reduceYield(home.yields(), Corruption)).to.equal(-5);
   });
+
+  // v474.05 reads a partner's `townbuf.trade`, worked out with its corruption halved by a Palace too (`CITYMGT.C`
+  //  ~842), so a Communist capital's partners read more than it keeps (civ-clone/web-renderer#972).
+  (
+    [
+      // 80 × 10 × 3 / 140 = 17, halved 8: (72 + 20 + 4) / 8 = 12.
+      [false, 12],
+      // A Courthouse halves it already (civ1-city-improvement's rule, not registered here), so the Palace doesn't:
+      //  (63 + 20 + 4) / 8 = 10.
+      [true, 10],
+    ] as [boolean, number][]
+  ).forEach(([courthouse, route]): void =>
+    it(`should read a Communist capital's trade with its corruption halved by its Palace${
+      courthouse ? ', unless it has a Courthouse' : ''
+    }`, async (): Promise<void> => {
+      const home = await addCity('home', 2, 20, Communism),
+        capital = await addCity('capital', 10, 80, Communism);
+
+      cityImprovementRegistry.register(new Palace(capital, ruleRegistry));
+
+      if (courthouse) {
+        cityImprovementRegistry.register(new Courthouse(capital, ruleRegistry));
+      }
+
+      tradeRouteRegistry.register(new TradeRoute(home, capital));
+
+      expect(routeTrade(home)).to.deep.equal([['capital', route]]);
+      // The capital itself keeps the whole of it.
+      expect(reduceYield(capital.yields(), Corruption)).to.equal(-17);
+    })
+  );
 
   it('should follow who owns the partner now', async (): Promise<void> => {
     const home = await addCity('home', 2, 10, Democracy),
