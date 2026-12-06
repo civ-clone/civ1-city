@@ -10,7 +10,7 @@ import Criterion from '@civ-clone/core-rule/Criterion';
 import Effect from '@civ-clone/core-rule/Effect';
 import RuleRegistry from '@civ-clone/core-rule/RuleRegistry';
 import { Temple } from '@civ-clone/library-city/CityImprovements';
-import { Warrior } from '@civ-clone/civ1-unit/Units';
+import { Diplomat, Warrior } from '@civ-clone/civ1-unit/Units';
 import Wonder from '@civ-clone/core-wonder/Wonder';
 import buildOverflow from '../Rules/City/build-overflow';
 import { buildCost } from '@civ-clone/core-city-build/Rules/BuildCost';
@@ -66,6 +66,10 @@ describe('city:build-overflow', (): void => {
 
   it("should empty a computer player's box after a Wonder", async (): Promise<void> => {
     expect(await leftOver(TestWonder as unknown as IBuildable, false)).equal(0);
+  });
+
+  it("should empty a computer player's box after a Diplomat", async (): Promise<void> => {
+    expect(await leftOver(Diplomat as unknown as IBuildable, false)).equal(0);
   });
 
   it("should empty the human's box after a unit or an improvement", async (): Promise<void> => {
