@@ -1,3 +1,4 @@
+import cityBuildOverflow from './Rules/City/build-overflow';
 import cityBuildingCancelled from './Rules/City/building-cancelled';
 import cityBuildingComplete from './Rules/City/building-complete';
 import cityBuildingHeld from './Rules/City/building-held';
@@ -31,6 +32,7 @@ export const register = (game: Game): void => {
   registerAvailableSpecialists(game.availableSpecialists);
 
   game.rules.register(
+    ...cityBuildOverflow(game.clients),
     ...cityBuildingCancelled(game.rules, game.engine),
     ...cityBuildingComplete(game.engine, game.rules),
     ...cityBuildingHeld(game.engine),
