@@ -22,6 +22,7 @@ import { Warrior } from '@civ-clone/civ1-unit/Units';
 import buildingCancelled from '../Rules/City/building-cancelled';
 import captured from '../Rules/City/captured';
 import InciteRevolt from '@civ-clone/base-unit-action-incite-revolt/InciteRevolt';
+import { Revolt } from '@civ-clone/civ1-unit/lib/revolt';
 import defectingUnits from '@civ-clone/civ1-unit/Rules/City/captured';
 import WorkedTile from '@civ-clone/core-city/WorkedTile';
 import created from '../Rules/City/created';
@@ -450,7 +451,7 @@ describe('city:captured', (): void => {
   it('should not disband a supported unit twice when the captured city is destroyed either', async (): Promise<void> =>
     disbandOnce(1));
 
-  it('should keep an incited city of size 1, at size 1, and the units it brings over, as v474.05 (civ-clone/web-renderer#969)', async (): Promise<void> => {
+  const keptAtSizeOne = async (Cause: { prototype: object }): Promise<void> => {
     const city = await setUpCity({
         ruleRegistry,
         tileImprovementRegistry,
@@ -461,7 +462,7 @@ describe('city:captured', (): void => {
       enemy = new Player(),
       garrison = new Warrior(city, city.player(), city.tile(), ruleRegistry),
       // Only the cause's class matters to the rules.
-      incite = Object.create(InciteRevolt.prototype);
+      incite = Object.create(Cause.prototype);
 
     playerWorldRegistry.register(
       new PlayerWorld(enemy, city.tile().map(), ruleRegistry)
@@ -479,7 +480,13 @@ describe('city:captured', (): void => {
     //  either way, not destroyed.
 
     unitRegistry.unregister(garrison);
-  });
+  };
+
+  it('should keep an incited city of size 1, at size 1, and the units it brings over, as v474.05 (civ-clone/web-renderer#969)', async (): Promise<void> =>
+    keptAtSizeOne(InciteRevolt));
+
+  it('should keep a city of size 1 that goes over of its own accord, likewise (civ-clone/web-renderer#123)', async (): Promise<void> =>
+    keptAtSizeOne(Revolt));
 
   it('should not give a destroyed `City` a tile when a new `City` is founded on its site', async (): Promise<void> => {
     const city = await setUpCity({

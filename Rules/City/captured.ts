@@ -31,7 +31,6 @@ import {
   instance as clientRegistryInstance,
 } from '@civ-clone/core-client/ClientRegistry';
 import Captured from '@civ-clone/core-city/Rules/Captured';
-import { InciteRevolt } from '@civ-clone/civ1-unit/Actions';
 import City from '@civ-clone/core-city/City';
 import Criterion from '@civ-clone/core-rule/Criterion';
 import Effect from '@civ-clone/core-rule/Effect';
@@ -49,6 +48,7 @@ import {
   instance as workedTileRegistryInstance,
   WorkedTileRegistry,
 } from '@civ-clone/core-city/WorkedTileRegistry';
+import { isRevolt } from '@civ-clone/civ1-unit/lib/revolt';
 
 export const getRules: (
   cityRegistry?: CityRegistry,
@@ -157,7 +157,7 @@ export const getRules: (
         player: Player,
         cause: unknown
       ): boolean =>
-        !(cause instanceof InciteRevolt) ||
+        !isRevolt(cause) ||
         cityGrowthRegistry.getByCity(capturedCity).size() > 1
     ),
     new Effect((capturedCity: City): void =>
