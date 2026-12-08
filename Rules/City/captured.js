@@ -10,7 +10,6 @@ const AvailableSpecialistRegistry_1 = require("@civ-clone/core-city/AvailableSpe
 const SpecialistRegistry_1 = require("@civ-clone/core-city/SpecialistRegistry");
 const ClientRegistry_1 = require("@civ-clone/core-client/ClientRegistry");
 const Captured_1 = require("@civ-clone/core-city/Rules/Captured");
-const Actions_1 = require("@civ-clone/civ1-unit/Actions");
 const Criterion_1 = require("@civ-clone/core-rule/Criterion");
 const Effect_1 = require("@civ-clone/core-rule/Effect");
 const RuleIds_1 = require("../../RuleIds");
@@ -19,6 +18,7 @@ const isHuman_1 = require("@civ-clone/civ1-difficulty/isHuman");
 const assignWorkers_1 = require("../../lib/assignWorkers");
 const PlayerWorldRegistry_1 = require("@civ-clone/core-player-world/PlayerWorldRegistry");
 const WorkedTileRegistry_1 = require("@civ-clone/core-city/WorkedTileRegistry");
+const revolt_1 = require("@civ-clone/civ1-unit/lib/revolt");
 const getRules = (cityRegistry = CityRegistry_1.instance, unitRegistry = UnitRegistry_1.instance, cityGrowthRegistry = CityGrowthRegistry_1.instance, cityBuildRegistry = CityBuildRegistry_1.instance, engine = Engine_1.instance, playerWorldRegistry = PlayerWorldRegistry_1.instance, workedTileRegistry = WorkedTileRegistry_1.instance, specialistRegistry = SpecialistRegistry_1.instance, availableSpecialistRegistry = AvailableSpecialistRegistry_1.instance, clientRegistry = ClientRegistry_1.instance) => [
     new Captured_1.default(
     // As v474.05 (civd `CAPTURE.C` `capunit()`: `townbuf[b].shield_box = 0;`).
@@ -71,7 +71,7 @@ const getRules = (cityRegistry = CityRegistry_1.instance, unitRegistry = UnitReg
     //  ```
     //
     //  (`f7` is the city's size in `CAPTURE.C`'s view of `townbuf`.)
-    new Captured_1.default('civ1-city:city/captured/shrink', new Criterion_1.default((capturedCity, capturingPlayer, player, cause) => !(cause instanceof Actions_1.InciteRevolt) ||
+    new Captured_1.default('civ1-city:city/captured/shrink', new Criterion_1.default((capturedCity, capturingPlayer, player, cause) => !(0, revolt_1.isRevolt)(cause) ||
         cityGrowthRegistry.getByCity(capturedCity).size() > 1), new Effect_1.default((capturedCity) => cityGrowthRegistry.getByCity(capturedCity).shrink(Captured_1.default))),
     new Captured_1.default('civ1-city:city/captured/emit', new Effect_1.default((capturedCity, capturingPlayer, player) => {
         engine.emit('city:captured', capturedCity, capturingPlayer, player);
