@@ -21,6 +21,7 @@ import World from '@civ-clone/core-world/World';
 import canStow from '@civ-clone/civ1-unit/Rules/Unit/canStow';
 import captured from '../Rules/City/captured';
 import destroyed from '../Rules/City/destroyed';
+import cityLost from '../Rules/City/lost';
 import { expect } from 'chai';
 import foodExhausted from '../Rules/City/food-exhausted';
 import shrink from '../Rules/City/shrink';
@@ -35,7 +36,9 @@ import unitStowed from '@civ-clone/civ1-unit/Rules/Unit/stowed';
 import unitYield from '@civ-clone/civ1-unit/Rules/Unit/yield';
 import { InciteRevolt } from '@civ-clone/civ1-unit/Actions';
 import defectingUnits from '@civ-clone/civ1-unit/Rules/City/captured';
-import playerCityDestroyed from '@civ-clone/civ1-player/Rules/City/destroyed';
+import playerCityLost from '@civ-clone/civ1-player/Rules/City/lost';
+import Effect from '@civ-clone/core-rule/Effect';
+import UnitDestroyed from '@civ-clone/core-unit/Rules/Destroyed';
 import playerDefeated from '@civ-clone/civ1-player/Rules/Player/defeated';
 import playerUnitDestroyed from '@civ-clone/civ1-player/Rules/Unit/destroyed';
 import traits from '@civ-clone/civ1-unit/Rules/Unit/traits';
@@ -86,6 +89,8 @@ describe('The units in a destroyed city (civ-clone/web-renderer#969)', (): void 
         game.tradeRoutes,
         game.rules
       ),
+      // The ships and aircraft on its square go once the city is lost.
+      ...cityLost(game.engine, game.units),
       // A defender's defeat: civ1-unit's destroys it (it's High), then this package's shrinks its city.
       ...defeated(game.cities, game.cityGrowth),
       ...unitDefeated(
@@ -104,7 +109,7 @@ describe('The units in a destroyed city (civ-clone/web-renderer#969)', (): void 
         game.engine
       ),
       // A player losing its last city is defeated, and its units with it.
-      ...playerCityDestroyed(
+      ...playerCityLost(
         game.cities,
         game.rules,
         game.units,
@@ -369,8 +374,18 @@ describe('The units in a destroyed city (civ-clone/web-renderer#969)', (): void 
 
   it("should destroy and announce each unit once when it was its player's last city", async (): Promise<void> => {
     const { city, game, gone, lost, player, stay } = await setUp({
-      lastCity: true,
-    });
+        lastCity: true,
+      }),
+      // Every unit `Destroyed` processing, not only those that announce: none is run twice (civ-clone/web-renderer#627).
+      processed: Unit[] = [];
+
+    game.rules.register(
+      new UnitDestroyed(
+        new Effect((unit: Unit): void => {
+          processed.push(unit);
+        })
+      )
+    );
 
     game.rules.process(FoodExhausted, game.cityGrowth.getByCity(city));
 
@@ -387,6 +402,10 @@ describe('The units in a destroyed city (civ-clone/web-renderer#969)', (): void 
     gone.concat(stay).forEach((unit: Unit): void => {
       expect(
         announced.filter((other) => other === unit),
+        unit.constructor.name
+      ).length(1);
+      expect(
+        processed.filter((other) => other === unit),
         unit.constructor.name
       ).length(1);
     });

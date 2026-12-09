@@ -71,7 +71,7 @@ export const register = (game: Game): void => {
       game.specialists,
       game.availableSpecialists
     ),
-    ...cityLost(game.engine),
+    ...cityLost(game.engine, game.units),
     ...cityDestroyed(
       game.tileImprovements,
       game.cities,
