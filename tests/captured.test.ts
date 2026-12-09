@@ -344,6 +344,19 @@ describe('city:captured', (): void => {
     expect(cityBuild.auto()).false;
   });
 
+  it('should clear a production lock when the city changes hands, even where a person keeps its build (civ-clone/web-renderer#1815)', async (): Promise<void> => {
+    const { city, cityBuild, enemy } = await setUpBuild();
+
+    // A person takes it, so it keeps its build (`keep-build`), and nothing but `stop-auto` touches the lock.
+    clientRegistry.register(new Client(enemy));
+    cityBuild.setLocked(true);
+
+    city.capture(enemy);
+
+    expect(cityBuild.building()!.item()).equal(Warrior);
+    expect(cityBuild.locked()).false;
+  });
+
   it('should not leave a destroyed `City` working any tiles', async (): Promise<void> => {
     const city = await setUpCity({
         ruleRegistry,

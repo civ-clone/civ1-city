@@ -25,8 +25,13 @@ const getRules = (cityRegistry = CityRegistry_1.instance, unitRegistry = UnitReg
     'civ1-city:city/captured/reset-build-progress', new Effect_1.default((capturedCity) => cityBuildRegistry.getByCity(capturedCity).progress().set(0))),
     new Captured_1.default(
     // Auto is the previous owner's standing order, not the city's (civ-clone/web-renderer#194). As v474.05, whose
-    //  `townbuf[b].status &= CITY_CAPTURE_MASK;` (0xae) clears `CITY_AUTO_BUILD` (0x10).
-    'civ1-city:city/captured/stop-auto', new Effect_1.default((capturedCity) => cityBuildRegistry.getByCity(capturedCity).setAuto(false))),
+    //  `townbuf[b].status &= CITY_CAPTURE_MASK;` (0xae) clears `CITY_AUTO_BUILD` (0x10). So is a production lock
+    //  (civ-clone/web-renderer#1815), which v474.05 doesn't have.
+    'civ1-city:city/captured/stop-auto', new Effect_1.default((capturedCity) => {
+        const cityBuild = cityBuildRegistry.getByCity(capturedCity);
+        cityBuild.setAuto(false);
+        cityBuild.setLocked(false);
+    })),
     // v474.05 (civd `CAPTURE.C` `capunit()`, civ-clone/web-renderer#954) has a computer player that takes a city choose
     //  afresh, and the human keep the item, its shields gone (`townbuf[b].shield_box = 0;` above, `reset-build-progress`):
     //
