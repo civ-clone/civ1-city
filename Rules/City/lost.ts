@@ -59,8 +59,8 @@ export const getRules = (
   //  city supported go first) and after `civ1-player`'s `city/lost/defeat-when-last-city`: when the city was its
   //  player's last, the defeat destroys all its units, these among them, once each (civ-clone/web-renderer#627);
   //  destroying one here first would defeat the player from inside its own destruction (`civ1-player`'s
-  //  `unit/destroyed/defeat-when-no-cities`), and it would be destroyed twice. So each is destroyed only if that hasn't
-  //  taken it already.
+  //  `unit/destroyed/defeat-when-no-cities`), and it would be destroyed twice. `getByTile` leaves out the units the
+  //  defeat took; the guard is for one destroyed while the list is walked.
   new Lost(
     'civ1-city:city/lost/destroy-ships-and-aircraft',
     new Low(),
