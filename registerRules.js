@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.register = void 0;
+const build_once_1 = require("./Rules/City/build-once");
 const build_overflow_1 = require("./Rules/City/build-overflow");
 const building_cancelled_1 = require("./Rules/City/building-cancelled");
 const building_complete_1 = require("./Rules/City/building-complete");
@@ -34,7 +35,7 @@ const core_game_1 = require("@civ-clone/core-game");
 const registerAvailableSpecialists_1 = require("./registerAvailableSpecialists");
 const register = (game) => {
     (0, registerAvailableSpecialists_1.default)(game.availableSpecialists);
-    game.rules.register(...(0, build_overflow_1.default)(game.clients), ...(0, plunder_1.default)({
+    game.rules.register(...(0, build_once_1.default)(), ...(0, build_overflow_1.default)(game.clients), ...(0, plunder_1.default)({
         cityGrowthRegistry: game.cityGrowth,
         cityRegistry: game.cities,
         engine: game.engine,
