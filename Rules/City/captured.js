@@ -73,8 +73,11 @@ const getRules = (cityRegistry = CityRegistry_1.instance, unitRegistry = UnitReg
     //  (`f7` is the city's size in `CAPTURE.C`'s view of `townbuf`.)
     new Captured_1.default('civ1-city:city/captured/shrink', new Criterion_1.default((capturedCity, capturingPlayer, player, cause) => !(0, revolt_1.isRevolt)(cause) ||
         cityGrowthRegistry.getByCity(capturedCity).size() > 1), new Effect_1.default((capturedCity) => cityGrowthRegistry.getByCity(capturedCity).shrink(Captured_1.default))),
-    new Captured_1.default('civ1-city:city/captured/emit', new Effect_1.default((capturedCity, capturingPlayer, player) => {
-        engine.emit('city:captured', capturedCity, capturingPlayer, player);
+    new Captured_1.default('civ1-city:city/captured/emit', 
+    // The cause goes with it, so a listener can tell a conquest from a city incited to revolt, which is told of
+    //  as that (`city:incited`, civ-clone/web-renderer#1080).
+    new Effect_1.default((capturedCity, capturingPlayer, player, cause) => {
+        engine.emit('city:captured', capturedCity, capturingPlayer, player, cause);
     })),
     new Captured_1.default('civ1-city:city/captured/destroy-supported-units', 
     // Not the units now the capturer's, which defected with an incited city (civ-clone/web-renderer#58). After a
