@@ -31,7 +31,8 @@ export interface PlunderDependencies {
  *
  * Barbarians take it but don't keep it. At `High`, before civ1-city's `shrink`, so the share is the city's size before
  *  the capture costs it a citizen, and its loser's citizens with the city's still counted, as v474.05 has them.
- *  `city:plundered` tells both sides, as for Civilization II.
+ *  `city:plundered` tells both sides, as for Civilization II, with the capture's cause, so a listener can tell an
+ *  incitement from a conquest (civ-clone/web-renderer#1612).
  */
 export declare const getRules: ({
   cityGrowthRegistry,
