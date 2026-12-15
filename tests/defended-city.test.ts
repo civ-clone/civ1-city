@@ -100,4 +100,19 @@ describe('unit:defeated: a defended city shrinks', (): void => {
     expect(await fight({ Level: Chieftain })).equal(2);
     expect(await fight({ human: true })).equal(2);
   });
+
+  it('should say City Walls keep its size, for the Civilopedia (civ-clone/web-renderer#1604)', (): void => {
+    expect(
+      defeated(new CityRegistry(), new CityGrowthRegistry()).flatMap((rule) =>
+        rule.descriptions()
+      )
+    ).eql([
+      {
+        type: 'protects_from',
+        subject: CityWalls,
+        event: 'defeat',
+        what: 'size',
+      },
+    ]);
+  });
 });
