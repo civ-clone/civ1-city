@@ -24,6 +24,7 @@ import CityImprovement from '@civ-clone/core-city-improvement/CityImprovement';
 import { CityWalls } from '@civ-clone/library-city/CityImprovements';
 import Criterion from '@civ-clone/core-rule/Criterion';
 import Defeated from '@civ-clone/core-unit/Rules/Defeated';
+import Description from '@civ-clone/core-rule/Description';
 import Effect from '@civ-clone/core-rule/Effect';
 import isHuman from '@civ-clone/civ1-difficulty/isHuman';
 import { levelOf } from '@civ-clone/civ1-difficulty/level';
@@ -88,6 +89,14 @@ export const getRules: (
       }
 
       cityGrowthRegistry.getByCity(city).shrink(action);
+    }),
+    // For the Civilopedia (civ-clone/web-renderer#1604): City Walls keep the city's size, as the second criterion
+    //  says.
+    new Description({
+      type: 'protects_from',
+      subject: CityWalls,
+      event: 'defeat',
+      what: 'size',
     })
   ),
 ];

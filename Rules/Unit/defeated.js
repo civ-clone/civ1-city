@@ -11,6 +11,7 @@ const Difficulties_1 = require("@civ-clone/civ1-difficulty/Difficulties");
 const CityImprovements_1 = require("@civ-clone/library-city/CityImprovements");
 const Criterion_1 = require("@civ-clone/core-rule/Criterion");
 const Defeated_1 = require("@civ-clone/core-unit/Rules/Defeated");
+const Description_1 = require("@civ-clone/core-rule/Description");
 const Effect_1 = require("@civ-clone/core-rule/Effect");
 const isHuman_1 = require("@civ-clone/civ1-difficulty/isHuman");
 const level_1 = require("@civ-clone/civ1-difficulty/level");
@@ -39,6 +40,14 @@ const getRules = (cityRegistry = CityRegistry_1.instance, cityGrowthRegistry = C
             return;
         }
         cityGrowthRegistry.getByCity(city).shrink(action);
+    }), 
+    // For the Civilopedia (civ-clone/web-renderer#1604): City Walls keep the city's size, as the second criterion
+    //  says.
+    new Description_1.default({
+        type: 'protects_from',
+        subject: CityImprovements_1.CityWalls,
+        event: 'defeat',
+        what: 'size',
     })),
 ];
 exports.getRules = getRules;
