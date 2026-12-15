@@ -19,7 +19,8 @@ describe('city:captured:plunder', (): void => {
   const capture = async ({
     gold = 100,
     barbarian = false,
-  }: { gold?: number; barbarian?: boolean } = {}) => {
+    cause = undefined,
+  }: { gold?: number; barbarian?: boolean; cause?: unknown } = {}) => {
     const ruleRegistry = new RuleRegistry(),
       cityRegistry = new CityRegistry(),
       cityGrowthRegistry = new CityGrowthRegistry(),
@@ -43,7 +44,7 @@ describe('city:captured:plunder', (): void => {
       }),
       loserGold = new PlayerTreasury(loser, Gold),
       captorGold = new PlayerTreasury(captor, Gold),
-      events: [City, Player, Player, number][] = [];
+      events: [City, Player, Player, number, unknown][] = [];
 
     if (barbarian) {
       captor.setCivilization(new Barbarian());
@@ -65,12 +66,12 @@ describe('city:captured:plunder', (): void => {
 
     engine.on(
       'city:plundered',
-      (...args: [City, Player, Player, number]): void => {
+      (...args: [City, Player, Player, number, unknown]): void => {
         events.push(args);
       }
     );
 
-    city.capture(captor);
+    city.capture(captor, cause);
 
     return { captor, captorGold, city, events, loser, loserGold };
   };
@@ -82,7 +83,15 @@ describe('city:captured:plunder', (): void => {
     // 100 × 4 ÷ (4 + 5 + 1).
     expect(loserGold.value()).equal(60);
     expect(captorGold.value()).equal(50);
-    expect(events).eql([[city, captor, loser, 40]]);
+    expect(events).eql([[city, captor, loser, 40, null]]);
+  });
+
+  it('should say what caused the capture, so an incitement can be told as one (civ-clone/web-renderer#1612)', async (): Promise<void> => {
+    const cause = {},
+      { events } = await capture({ cause });
+
+    expect(events.map((event) => event[4])).eql([cause]);
+    expect(events[0][4] === cause).true;
   });
 
   it('should take it from the loser but give the Barbarians nothing', async (): Promise<void> => {

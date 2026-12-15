@@ -57,7 +57,8 @@ export interface PlunderDependencies {
  *
  * Barbarians take it but don't keep it. At `High`, before civ1-city's `shrink`, so the share is the city's size before
  *  the capture costs it a citizen, and its loser's citizens with the city's still counted, as v474.05 has them.
- *  `city:plundered` tells both sides, as for Civilization II.
+ *  `city:plundered` tells both sides, as for Civilization II, with the capture's cause, so a listener can tell an
+ *  incitement from a conquest (civ-clone/web-renderer#1612).
  */
 export const getRules = ({
   cityGrowthRegistry = cityGrowthRegistryInstance,
@@ -75,39 +76,41 @@ export const getRules = ({
     new Captured(
       PLUNDER_RULE,
       new High(),
-      new Effect((city: City, captor: Player, loser: Player): void => {
-        const loserGold = goldOf(loser);
+      new Effect(
+        (city: City, captor: Player, loser: Player, cause: unknown): void => {
+          const loserGold = goldOf(loser);
 
-        if (loserGold === null) {
-          return;
+          if (loserGold === null) {
+            return;
+          }
+
+          const gold = loserGold.value(),
+            // The city is already the captor's (`City#capture`): v474.05 still counts it as the loser's.
+            citizens = cityRegistry
+              .getByPlayer(loser)
+              .filter((other: City): boolean => other !== city)
+              .reduce(
+                (total: number, other: City): number => total + sizeOf(other),
+                sizeOf(city)
+              ),
+            amount = Math.min(
+              Math.max(plunderShare(sizeOf(city), gold, citizens), 0),
+              gold
+            );
+
+          if (amount <= 0) {
+            return;
+          }
+
+          loserGold.subtract(amount);
+
+          if (!isBarbarian(captor)) {
+            goldOf(captor)?.add(amount);
+          }
+
+          engine.emit('city:plundered', city, captor, loser, amount, cause);
         }
-
-        const gold = loserGold.value(),
-          // The city is already the captor's (`City#capture`): v474.05 still counts it as the loser's.
-          citizens = cityRegistry
-            .getByPlayer(loser)
-            .filter((other: City): boolean => other !== city)
-            .reduce(
-              (total: number, other: City): number => total + sizeOf(other),
-              sizeOf(city)
-            ),
-          amount = Math.min(
-            Math.max(plunderShare(sizeOf(city), gold, citizens), 0),
-            gold
-          );
-
-        if (amount <= 0) {
-          return;
-        }
-
-        loserGold.subtract(amount);
-
-        if (!isBarbarian(captor)) {
-          goldOf(captor)?.add(amount);
-        }
-
-        engine.emit('city:plundered', city, captor, loser, amount);
-      })
+      )
     ),
   ];
 };

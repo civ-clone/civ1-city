@@ -31,7 +31,8 @@ exports.plunderShare = plunderShare;
  *
  * Barbarians take it but don't keep it. At `High`, before civ1-city's `shrink`, so the share is the city's size before
  *  the capture costs it a citizen, and its loser's citizens with the city's still counted, as v474.05 has them.
- *  `city:plundered` tells both sides, as for Civilization II.
+ *  `city:plundered` tells both sides, as for Civilization II, with the capture's cause, so a listener can tell an
+ *  incitement from a conquest (civ-clone/web-renderer#1612).
  */
 const getRules = ({ cityGrowthRegistry = CityGrowthRegistry_1.instance, cityRegistry = CityRegistry_1.instance, engine = Engine_1.instance, playerTreasuryRegistry = PlayerTreasuryRegistry_1.instance, } = {}) => {
     const goldOf = (player) => {
@@ -41,7 +42,7 @@ const getRules = ({ cityGrowthRegistry = CityGrowthRegistry_1.instance, cityRegi
             .find((treasury) => treasury.yield() === Yields_1.Gold)) !== null && _a !== void 0 ? _a : null;
     }, sizeOf = (city) => cityGrowthRegistry.getByCity(city).size();
     return [
-        new Captured_1.default(exports.PLUNDER_RULE, new High_1.default(), new Effect_1.default((city, captor, loser) => {
+        new Captured_1.default(exports.PLUNDER_RULE, new High_1.default(), new Effect_1.default((city, captor, loser, cause) => {
             var _a;
             const loserGold = goldOf(loser);
             if (loserGold === null) {
@@ -60,7 +61,7 @@ const getRules = ({ cityGrowthRegistry = CityGrowthRegistry_1.instance, cityRegi
             if (!(0, isBarbarian_1.default)(captor)) {
                 (_a = goldOf(captor)) === null || _a === void 0 ? void 0 : _a.add(amount);
             }
-            engine.emit('city:plundered', city, captor, loser, amount);
+            engine.emit('city:plundered', city, captor, loser, amount, cause);
         })),
     ];
 };
