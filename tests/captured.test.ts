@@ -20,7 +20,10 @@ import UnitRegistry from '@civ-clone/core-unit/UnitRegistry';
 import WorkedTileRegistry from '@civ-clone/core-city/WorkedTileRegistry';
 import { Warrior } from '@civ-clone/civ1-unit/Units';
 import buildingCancelled from '../Rules/City/building-cancelled';
+import { Emperor } from '@civ-clone/civ1-difficulty/Difficulties';
+import GameDifficultyRegistry from '@civ-clone/core-difficulty/GameDifficultyRegistry';
 import captured from '../Rules/City/captured';
+import growthCost from '../Rules/City/growth-cost';
 import InciteRevolt from '@civ-clone/base-unit-action-incite-revolt/InciteRevolt';
 import { Revolt } from '@civ-clone/civ1-unit/lib/revolt';
 import defectingUnits from '@civ-clone/civ1-unit/Rules/City/captured';
@@ -487,6 +490,62 @@ describe('city:captured', (): void => {
 
   it('should keep a city of size 1 that goes over of its own accord, likewise (civ-clone/web-renderer#123)', async (): Promise<void> =>
     keptAtSizeOne(Revolt));
+
+  const boxAfter = async (
+    size: number,
+    cause?: { prototype: object }
+  ): Promise<number> => {
+    const rules = new RuleRegistry(),
+      growths = new CityGrowthRegistry(),
+      difficulty = new GameDifficultyRegistry(),
+      clients = new ClientRegistry(),
+      worlds = new PlayerWorldRegistry(),
+      worked = new WorkedTileRegistry(rules),
+      units = new UnitRegistry(),
+      builds = new CityBuildRegistry(),
+      city = await setUpCity({
+        size,
+        ruleRegistry: rules,
+        cityGrowthRegistry: growths,
+        playerWorldRegistry: worlds,
+        workedTileRegistry: worked,
+      }),
+      enemy = new Player();
+
+    clients.register(new Client(city.player()), new AIClient(enemy));
+    difficulty.set(Emperor);
+    builds.register(
+      new CityBuild(city, new AvailableCityBuildItemsRegistry(), rules)
+    );
+    worlds.register(new PlayerWorld(enemy, city.tile().map(), rules));
+    rules.register(
+      ...growthCost(difficulty, clients),
+      ...shrink(growths, worlds, worked),
+      ...captured(
+        new CityRegistry(),
+        units,
+        growths,
+        builds,
+        undefined,
+        worlds,
+        worked,
+        undefined,
+        undefined,
+        clients
+      )
+    );
+    growths.getByCity(city).setCost();
+    expect(growths.getByCity(city).cost().value()).to.equal((size + 1) * 10);
+
+    city.capture(enemy, cause && Object.create(cause.prototype));
+
+    return growths.getByCity(city).cost().value();
+  };
+
+  it('should have the food box of the new owner, whether it shrinks or not', async (): Promise<void> => {
+    expect(await boxAfter(3)).to.equal(24);
+    expect(await boxAfter(1, InciteRevolt)).to.equal(16);
+  });
 
   it('should not give a destroyed `City` a tile when a new `City` is founded on its site', async (): Promise<void> => {
     const city = await setUpCity({
