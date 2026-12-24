@@ -56,11 +56,10 @@ export const getRules: (
     'civ1-city:city/grow/empty-food-store',
     new Effect((cityGrowth: CityGrowth): void => cityGrowth.empty())
   ),
+  // By the `Cost` rules, as a computer player's food box is smaller or larger than a person's (`growth-cost`).
   new Grow(
     'civ1-city:city/grow/set-growth-cost',
-    new Effect((cityGrowth: CityGrowth): void =>
-      cityGrowth.cost().set((cityGrowth.size() + 1) * 10, 'city-grow')
-    )
+    new Effect((cityGrowth: CityGrowth): void => cityGrowth.setCost())
   ),
   new Grow(
     'civ1-city:city/grow/assign-worker',

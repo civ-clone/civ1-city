@@ -164,6 +164,18 @@ export const getRules: (
       cityGrowthRegistry.getByCity(capturedCity).shrink(Captured)
     )
   ),
+  // The food box is the new owner's. A city that shrank has had it worked out already, and one that's gone has none
+  //  (checked here, as every `Criterion` is evaluated before any `Effect` runs).
+  new Captured(
+    'civ1-city:city/captured/set-growth-cost',
+    new Effect((capturedCity: City): void => {
+      if (capturedCity.destroyed()) {
+        return;
+      }
+
+      cityGrowthRegistry.getByCity(capturedCity).setCost();
+    })
+  ),
   new Captured(
     'civ1-city:city/captured/emit',
     // The cause goes with it, so a listener can tell a conquest from a city incited to revolt, which is told of

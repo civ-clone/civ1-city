@@ -11,7 +11,8 @@ const SpecialistRegistry_1 = require("@civ-clone/core-city/SpecialistRegistry");
 const assignWorkers_1 = require("../../lib/assignWorkers");
 const WorkedTileRegistry_1 = require("@civ-clone/core-city/WorkedTileRegistry");
 const getRules = (cityGrowthRegistry = CityGrowthRegistry_1.instance, playerWorldRegistry = PlayerWorldRegistry_1.instance, workedTileRegistry = WorkedTileRegistry_1.instance, specialistRegistry = SpecialistRegistry_1.instance, engine = Engine_1.instance) => [
-    new Shrink_1.default('civ1-city:city/shrink/set-growth-cost', new Criterion_1.default((cityGrowth) => cityGrowth.size() > 0), new Effect_1.default((cityGrowth) => cityGrowth.cost().set((cityGrowth.size() + 1) * 10, 'city-shrink'))),
+    // By the `Cost` rules, as a computer player's food box is smaller or larger than a person's (`growth-cost`).
+    new Shrink_1.default('civ1-city:city/shrink/set-growth-cost', new Criterion_1.default((cityGrowth) => cityGrowth.size() > 0), new Effect_1.default((cityGrowth) => cityGrowth.setCost())),
     new Shrink_1.default('civ1-city:city/shrink/reduce-workers', new Criterion_1.default((cityGrowth) => cityGrowth.size() > 0), new Criterion_1.default((cityGrowth) => (0, assignWorkers_1.citizenCount)(cityGrowth.city(), workedTileRegistry, specialistRegistry) >
         cityGrowth.size() + 1), new Effect_1.default((cityGrowth) => (0, assignWorkers_1.releaseCitizens)(cityGrowth.city(), cityGrowth, workedTileRegistry, specialistRegistry))),
     // With what caused it, so a listener can tell Settlers built from a battle lost. A city shrunk to nothing is destroyed

@@ -37,12 +37,11 @@ export const getRules: (
   specialistRegistry: SpecialistRegistry = specialistRegistryInstance,
   engine: Engine = engineInstance
 ): Shrink[] => [
+  // By the `Cost` rules, as a computer player's food box is smaller or larger than a person's (`growth-cost`).
   new Shrink(
     'civ1-city:city/shrink/set-growth-cost',
     new Criterion((cityGrowth: CityGrowth): boolean => cityGrowth.size() > 0),
-    new Effect((cityGrowth: CityGrowth): void =>
-      cityGrowth.cost().set((cityGrowth.size() + 1) * 10, 'city-shrink')
-    )
+    new Effect((cityGrowth: CityGrowth): void => cityGrowth.setCost())
   ),
 
   new Shrink(

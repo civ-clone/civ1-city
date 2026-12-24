@@ -94,7 +94,12 @@ export const register = (game: Game): void => {
       game.availableSpecialists,
       game.engine
     ),
-    ...cityGrowthCost(game.difficulty, game.clients),
+    ...cityGrowthCost(game.difficulty, game.clients, {
+      playerRegistry: game.players,
+      ruleRegistry: game.rules,
+      turn: game.turn,
+      year: game.year,
+    }),
     ...cityRenamed(game.cityNames),
     ...cityProcessYield(
       game.cityBuilds,
